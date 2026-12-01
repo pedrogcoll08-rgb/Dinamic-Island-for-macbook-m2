@@ -82,6 +82,90 @@ final class AudioLevelService {
         return t == kAudioDeviceTransportTypeBluetooth || t == kAudioDeviceTransportTypeBluetoothLE
     }
 
+    /// MICRÓFONO: nunca el de unos auriculares Bluetooth, siempre el del Mac, salvo que el usuario lo elija A MANO en Ajustes.
+    /// Al conectar unos auriculares, macOS pone también SU micrófono como entrada por defecto, y eso los deja en modo «llamada»
+    /// (mono, 16 kHz: la música suena fatal). Cambios de entrada a Bluetooth justo después de conectar/desconectar un aparato
+    /// (o de cambiar la salida) los hace macOS → se deshacen. Un cambio a Bluetooth sin aparato nuevo lo hizo el usuario → se respeta
+    /// hasta que esos auriculares se desconecten. Se desactiva con: defaults write com.isladinamica.app btMusicMode -bool false
+    private var lastAutoEvent = 0.0
+    private var micGuardOn = false
+    private let userBTMicKey = "userChoseBTMic"
+    private func micGuardEnabled() -> Bool {
+        UserDefaults.standard.object(forKey: "btMusicMode") == nil || UserDefaults.standard.bool(forKey: "btMusicMode")
+    }
+    func startMicGuard() {
+        guard !micGuardOn else { return }
+        micGuardOn = true
+        let sys = AudioObjectID(kAudioObjectSystemObject)
+        var devAddr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        AudioObjectAddPropertyListenerBlock(sys, &devAddr, .main) { [weak self] _, _ in
+            guard let self else { return }
+            self.lastAutoEvent = CFAbsoluteTimeGetCurrent()
+            // si ya no está conectado el micro Bluetooth que eligió el usuario, se olvida esa elección
+            if let uid = UserDefaults.standard.string(forKey: self.userBTMicKey), self.device(uid: uid) == nil {
+                UserDefaults.standard.removeObject(forKey: self.userBTMicKey)
+            }
+            for d in [0.3, 1.5, 4.0] { DispatchQueue.main.asyncAfter(deadline: .now() + d) { self.keepBluetoothInMusicMode() } }
+        }
+        // un cambio de salida (auriculares que se conectan) también cuenta como automático
+        var outAddr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        AudioObjectAddPropertyListenerBlock(sys, &outAddr, .main) { [weak self] _, _ in self?.lastAutoEvent = CFAbsoluteTimeGetCurrent() }
+        var inAddr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        AudioObjectAddPropertyListenerBlock(sys, &inAddr, .main) { [weak self] _, _ in
+            guard let self, self.micGuardEnabled(), let cur = self.defaultInput() else { return }
+            guard self.isBluetooth(cur) else { return }
+            if CFAbsoluteTimeGetCurrent() - self.lastAutoEvent < 6 {
+                self.keepBluetoothInMusicMode()              // lo ha hecho macOS al conectar: se deshace
+            } else if let uid = self.uid(cur) {
+                UserDefaults.standard.set(uid, forKey: self.userBTMicKey)   // lo ha elegido el usuario: se respeta
+            }
+        }
+        keepBluetoothInMusicMode()
+    }
+    /// Si la entrada por defecto es un micro Bluetooth (y no lo eligió el usuario), pasa al micrófono integrado del Mac. NUNCA toca la salida.
+    func keepBluetoothInMusicMode() {
+        guard micGuardEnabled(), let cur = defaultInput(), isBluetooth(cur) else { return }
+        if let chosen = UserDefaults.standard.string(forKey: userBTMicKey), chosen == uid(cur) { return }
+        lastAutoEvent = CFAbsoluteTimeGetCurrent()
+        let sys = AudioObjectID(kAudioObjectSystemObject)
+        var inAddr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        for id in allDevices() where transport(id) == kAudioDeviceTransportTypeBuiltIn {
+            var sAddr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreams, mScope: kAudioObjectPropertyScopeInput, mElement: kAudioObjectPropertyElementMain)
+            var ssz: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(id, &sAddr, 0, nil, &ssz) == noErr, ssz > 0 else { continue }
+            var d = id
+            AudioObjectSetPropertyData(sys, &inAddr, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &d)
+            return
+        }
+    }
+    private func defaultInput() -> AudioObjectID? {
+        var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var d = AudioObjectID(0); var s = UInt32(MemoryLayout<AudioObjectID>.size)
+        return AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &a, 0, nil, &s, &d) == noErr ? d : nil
+    }
+    private func isBluetooth(_ d: AudioObjectID) -> Bool {
+        let t = transport(d); return t == kAudioDeviceTransportTypeBluetooth || t == kAudioDeviceTransportTypeBluetoothLE
+    }
+    private func allDevices() -> [AudioObjectID] {
+        var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        let sys = AudioObjectID(kAudioObjectSystemObject); var sz: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(sys, &a, 0, nil, &sz) == noErr else { return [] }
+        var ids = [AudioObjectID](repeating: 0, count: Int(sz) / MemoryLayout<AudioObjectID>.size)
+        return AudioObjectGetPropertyData(sys, &a, 0, nil, &sz, &ids) == noErr ? ids : []
+    }
+    private func uid(_ d: AudioObjectID) -> String? {
+        var a = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceUID, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var u: Unmanaged<CFString>?; var s = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(d, &a, 0, nil, &s, &u) == noErr, let v = u?.takeRetainedValue() else { return nil }
+        return v as String
+    }
+    private func device(uid wanted: String) -> AudioObjectID? { allDevices().first { uid($0) == wanted } }
+    private func transport(_ dev: AudioObjectID) -> UInt32? {
+        var a = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyTransportType, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var t: UInt32 = 0; var s = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectGetPropertyData(dev, &a, 0, nil, &s, &t) == noErr ? t : nil
+    }
+
     private func startIfNeeded() {
         guard !running else { return }
         guard !defaultOutputIsBluetooth() else { live = false; return }

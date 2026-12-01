@@ -30,6 +30,7 @@ final class SystemHUDService {
         refreshDevice()
         lastVolume = volume() ?? -1; lastMuted = muted()
         listenDefaultDeviceChange()
+        AudioLevelService.shared.startMicGuard()
         // sondeo suave del brillo (no hay notificación pública)
         let t = DispatchSource.makeTimerSource(queue: .main)
         t.schedule(deadline: .now() + 1, repeating: 0.5, leeway: .milliseconds(300))
@@ -64,6 +65,8 @@ final class SystemHUDService {
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &addr, .main) { [weak self] _, _ in
             self?.refreshDevice(); self?.lastVolume = self?.volume() ?? -1
             AudioLevelService.shared.outputChanged()
+            // macOS cambia la entrada un instante después de la salida: se revisa varias veces
+            for d in [0.3, 1.5, 4.0] { DispatchQueue.main.asyncAfter(deadline: .now() + d) { AudioLevelService.shared.keepBluetoothInMusicMode() } }
         }
     }
     private func listenVolume(_ dev: AudioObjectID) {

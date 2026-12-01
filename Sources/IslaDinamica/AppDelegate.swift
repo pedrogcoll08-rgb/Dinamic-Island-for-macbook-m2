@@ -66,7 +66,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let v = SettingsView(onChange: { [weak self] in self?.updateStatusItem(); self?.island.updateScreenshotWatch(); self?.island.hud.stop(); self?.island.hud.start() })
             let w = NSWindow(contentViewController: NSHostingController(rootView: v))
             w.title = "Isla — Ajustes"
-            w.styleMask = [.titled, .closable]
+            w.styleMask = [.titled, .closable, .resizable]
+            w.setContentSize(NSSize(width: 520, height: 620))
+            w.contentMinSize = NSSize(width: 480, height: 420)
             w.isReleasedWhenClosed = false
             w.center()
             settingsWindow = w

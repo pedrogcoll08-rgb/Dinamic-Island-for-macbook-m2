@@ -34,6 +34,9 @@ sleep 0.5
 rm -rf "$INSTALL_DIR/Isla.app"
 cp -R build/Isla.app "$INSTALL_DIR/Isla.app"
 xattr -cr "$INSTALL_DIR/Isla.app" 2>/dev/null || true
+# el LaunchAgent «siempre abierta» puede haberla relanzado con la versión vieja mientras se copiaba: se cierra otra vez
+pkill -x IslaDinamica 2>/dev/null || true
+sleep 0.5
 
 if [ "$LAUNCH" = "1" ]; then
   say "Abriendo Isla"
