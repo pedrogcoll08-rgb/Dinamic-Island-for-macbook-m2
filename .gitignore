@@ -1,0 +1,6 @@
+.build/
+build/
+*.dylib
+.DS_Store
+.bundle-id
+*.o

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Isla</string>
+  <key>CFBundleDisplayName</key><string>Isla</string>
+  <key>CFBundleIdentifier</key><string>__BUNDLE_ID__</string>
+  <key>CFBundleExecutable</key><string>IslaDinamica</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>26.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>Isla muestra tus próximos eventos en el notch.</string>
+  <key>NSCalendarsUsageDescription</key><string>Isla muestra tus próximos eventos en el notch.</string>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Isla avisa cuando se conectan tus auriculares y accesorios Bluetooth.</string>
+  <key>NSFocusStatusUsageDescription</key><string>Isla muestra en el notch cuándo se activa el modo Concentración.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Isla escucha tu voz para hablar con Claude.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Isla convierte tu voz en texto para enviárselo a Claude.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>Isla escucha el audio del sistema solo para mover el ecualizador al ritmo de la música. No lo graba ni lo guarda.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Isla pregunta a Finder qué carpeta tienes abierta para poder mover archivos de la estantería a ella.</string>
+</dict></plist>
