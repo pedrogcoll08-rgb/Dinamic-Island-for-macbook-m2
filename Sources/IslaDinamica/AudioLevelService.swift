@@ -70,8 +70,21 @@ final class AudioLevelService {
         return u as String
     }
 
+    /// true si la salida por defecto es Bluetooth (auriculares, AirPods…). Capturar el audio con ellos abre el canal del micrófono
+    /// y macOS los pasa a modo «llamada» (sonido hueco y de baja calidad), así que ahí NO se captura: las barras usan la animación de reserva.
+    private func defaultOutputIsBluetooth() -> Bool {
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var dev = AudioObjectID(0); var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &dev) == noErr else { return false }
+        var tAddr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyTransportType, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var t: UInt32 = 0; var tsize = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(dev, &tAddr, 0, nil, &tsize, &t) == noErr else { return false }
+        return t == kAudioDeviceTransportTypeBluetooth || t == kAudioDeviceTransportTypeBluetoothLE
+    }
+
     private func startIfNeeded() {
         guard !running else { return }
+        guard !defaultOutputIsBluetooth() else { live = false; return }
         guard #available(macOS 14.2, *), let outUID = defaultOutputUID() else { return }
         let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
         desc.name = "Isla"
@@ -122,7 +135,10 @@ final class AudioLevelService {
     }
 
     /// Si cambia el altavoz (AirPods, HDMI…) la captura se rehace sobre el nuevo.
-    func outputChanged() { if running { stop(); if !listeners.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.startIfNeeded() } } } }
+    func outputChanged() {
+        if running { stop() }
+        if !listeners.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.startIfNeeded() } }
+    }
 
     // MARK: análisis (hilo de audio)
     private func process(_ list: UnsafePointer<AudioBufferList>?) {
