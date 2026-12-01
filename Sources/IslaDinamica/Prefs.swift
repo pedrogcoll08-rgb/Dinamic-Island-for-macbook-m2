@@ -5,7 +5,7 @@ enum Pref {
     static let defaults: [String: Any] = [
         "nowPlaying": true, "peekOnTrack": true, "battery": true, "bluetooth": true, "hud": true,
         "calendar": true, "shelf": true, "unlock": true, "haptics": true, "hoverOpen": true,
-        "showStatusIcon": true, "hoverDelay": 0.15, "replaceHUD": false, "launchAtLogin": true,
+        "showStatusIcon": true, "hoverDelay": 0.15, "replaceHUD": false, "launchAtLogin": true, "keepAlive": true,
         "focus": true, "classes": true, "codeLive": true, "codeMinSecs": 20.0, "shelfShake": true, "shelfShift": true, "shelfScreens": false, "shelfCopy": false, "bridge": true, "style": "glass", "claudeSpeak": true, "claudeActions": false, "claudeModel": "sonnet",
     ]
     static func register() { UserDefaults.standard.register(defaults: defaults) }

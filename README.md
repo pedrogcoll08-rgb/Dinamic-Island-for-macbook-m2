@@ -1,6 +1,6 @@
 # Dinamic Island for MacBook (M2 y cualquier Mac con notch)
 
-**Isla** convierte el notch de tu MacBook en una *Dynamic Island* nativa: se despliega al pasar el cursor, no roba el foco y arranca sola al iniciar sesión.
+**Isla** convierte el notch de tu MacBook en una *Dynamic Island* nativa: se despliega al pasar el cursor, no roba el foco, **arranca sola al iniciar sesión y siempre está abierta** (si se cierra o falla, macOS la vuelve a abrir en ~2 s mediante un LaunchAgent; se desactiva en Ajustes › «Abrir al iniciar el Mac y mantener Isla siempre abierta»).
 Está hecha en Swift/SwiftUI/AppKit, usa el **Liquid Glass** de macOS 26 y no necesita cuentas ni claves.
 
 > **¿Quieres instalarla con Claude Code?** Abre este repositorio con Claude Code y dile: *«Instala esta app»*. Seguirá `CLAUDE.md` paso a paso.

@@ -28,7 +28,7 @@ struct SettingsView: View {
     @AppStorage("claudeSpeak") private var claudeSpeak = true
     @AppStorage("claudeActions") private var claudeActions = false
     @AppStorage("claudeModel") private var claudeModel = "sonnet"
-    @AppStorage("launchAtLogin") private var launchAtLogin = true
+    @AppStorage("keepAlive") private var keepAlive = true
     var onChange: () -> Void = {}
 
     var body: some View {
@@ -60,7 +60,8 @@ struct SettingsView: View {
                 Toggle("Abrir al pasar el cursor por el notch", isOn: $hoverOpen)
                 if hoverOpen { Slider(value: $hoverDelay, in: 0.05...0.6) { Text("Retardo") } }
                 Toggle("Vibración háptica en el trackpad", isOn: $haptics)
-                Toggle("Abrir sesión al iniciar el Mac", isOn: $launchAtLogin).onChange(of: launchAtLogin) { _, v in LoginItem.set(v) }
+                Toggle("Abrir al iniciar el Mac y mantener Isla siempre abierta", isOn: $keepAlive).onChange(of: keepAlive) { _, v in if v { KeepAlive.enable() } else { KeepAlive.disable() } }
+                Text("Si se cierra o falla, macOS la vuelve a abrir sola. Para cerrarla del todo, apaga este interruptor y ciérrala.").font(.footnote).foregroundStyle(.secondary)
                 Toggle("Icono en la barra de menús", isOn: $showStatusIcon).onChange(of: showStatusIcon) { _, _ in onChange() }
             }
             Section("Actividades") {

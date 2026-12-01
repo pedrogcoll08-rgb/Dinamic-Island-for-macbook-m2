@@ -11,3 +11,6 @@ if [ -f scripts/instalar_hooks_claude.py ] && [ -f "$HOME/.claude/settings.json"
 rm -f "$HOME/.claude/hooks/isla_claude_evento.sh"
 for id in com.isladinamica.app; do defaults delete "$id" 2>/dev/null || true; done
 echo "Isla desinstalada. (Los permisos de macOS se pueden quitar en Ajustes del Sistema › Privacidad y seguridad.)"
+# quita el servicio que mantenía Isla abierta
+launchctl bootout "gui/$(id -u)/com.isladinamica.app.keepalive" 2>/dev/null || true
+rm -f "$HOME/Library/LaunchAgents/com.isladinamica.app.keepalive.plist"

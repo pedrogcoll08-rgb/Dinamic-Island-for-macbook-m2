@@ -38,6 +38,8 @@ Sin esto la app se firma «ad-hoc» y macOS vuelve a pedir los permisos tras cad
 - «Clases» es opcional y requiere un servidor propio: ver el README. Sin configurar no hace nada.
 - Si el usuario ya tiene **Dropover** abierto, comparte atajos y el arrastre al notch con Isla: recomiéndale cerrar uno de los dos.
 
+- Isla se mantiene siempre abierta: la primera vez que arranca instala un LaunchAgent (`~/Library/LaunchAgents/<id>.keepalive.plist`) que la abre al iniciar sesión y la relanza si se cierra. Se apaga en Ajustes o con `./uninstall.sh`.
+
 ## 5. Desinstalar
 ```bash
 ./uninstall.sh

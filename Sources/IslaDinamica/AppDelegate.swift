@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         Pref.register()
+        LoginItem.set(false)                                              // el elemento de inicio de sesión se sustituye por el servicio vigilado
+        if Pref.bool("keepAlive") && !KeepAlive.underLaunchd { KeepAlive.enable(); return }      // se relanza bajo el servicio de macOS (siempre abierta)
         let me = Bundle.main.bundleIdentifier ?? ""
         if NSRunningApplication.runningApplications(withBundleIdentifier: me).count > 1 { NSApp.terminate(nil); return }   // ya hay una isla abierta
         let k = Process(); k.executableURL = URL(fileURLWithPath: "/usr/bin/pkill"); k.arguments = ["-f", "libisla_mr.dylib"]   // restos de una ejecución anterior
@@ -23,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         island.start()
         updateStatusItem()
         registerHotKey()
-        if Pref.bool("launchAtLogin") { LoginItem.set(true) }
+
     }
 
     func applicationWillTerminate(_ n: Notification) { island.stop() }
@@ -45,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 menu.addItem(.separator())
                 menu.addItem(withTitle: "Ajustes…", action: #selector(settingsAction), keyEquivalent: ",").target = self
                 menu.addItem(.separator())
-                menu.addItem(withTitle: "Salir de Isla", action: #selector(quit), keyEquivalent: "q").target = self
+                menu.addItem(withTitle: "Reiniciar Isla", action: #selector(quit), keyEquivalent: "").target = self
                 s.menu = menu
                 statusItem = s
             }
@@ -57,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func reopenShelf() { island.reopenShelf() }
     @objc private func openSearch() { island.expand(.search) }
     @objc private func settingsAction() { showSettings() }
-    @objc private func quit() { NSApp.terminate(nil) }
+    @objc private func quit() { KeepAlive.restart() }
 
     func showSettings() {
         if settingsWindow == nil {
